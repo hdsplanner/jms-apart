@@ -111,8 +111,9 @@ button.baris:focus-visible, .rinci:focus-visible { outline-offset: -3px; }
 .ruas { display: flex; background: var(--isi); border-radius: 9px; border: 1px solid var(--garis); padding: 3px; }
 .ruas button { flex: 1 1 auto; min-height: 44px; border-radius: 6px; text-align: center; font-weight: 600; font-size: 14.5px; padding: 0 3px; }
 .ruas [aria-pressed=true] { background: var(--utama); color: var(--di-utama); }
-.tab { display: flex; border-bottom: 1px solid var(--garis); margin-bottom: 16px; }
-.tab button { flex: 1 1 auto; min-height: 46px; text-align: center; font-weight: 600; font-size: 15px; color: var(--redup); padding: 0 4px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--garis); margin-bottom: 16px; }
+.tab button { flex: 1 1 auto; min-height: 46px; text-align: center; font-weight: 600; font-size: 14px; color: var(--redup); padding: 0 3px; white-space: nowrap; border-bottom: 3px solid transparent; }
+.tab button:focus-visible { outline-offset: -3px; }
 .tab [aria-pressed=true] { color: var(--utama); border-color: var(--utama); }
 
 .bulan { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -142,6 +143,10 @@ button.baris:focus-visible, .rinci:focus-visible { outline-offset: -3px; }
 .hitung .hasil { border-top: 1.5px solid var(--tinta); margin-top: 6px; padding-top: 10px; font-weight: 700; font-size: 17px; }
 .rinci { padding: 13px 14px; display: block; width: 100%; } .rinci .kol { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-top: 8px; }
 .rinci .kol > span { display: flex; justify-content: space-between; gap: 6px; }
+
+.bep { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; } .takar.unt i { background: var(--masuk); }
+.rinci .takar { max-width: 260px; } @media (max-width: 899px) { .rinci .kol.satu { grid-template-columns: 1fr; } .rinci .takar { max-width: none; } } .tiga > div { display: grid; grid-template-columns: minmax(0, 1fr) 100px 100px; gap: 8px; font-size: 14px; } .tiga > div > span + span { white-space: nowrap; } .tiga span + span { text-align: right; } .hitung.tiga .hasil { font-size: 15px; } @media (min-width: 600px) { .tiga > div { grid-template-columns: 1fr 140px 140px; font-size: 15.5px; } }
+.cek2 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .cek2 label { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--batas); border-radius: 8px; font-weight: 500; } .cek2 input { width: 18px; min-height: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--utama); }
 
 /* Isian */
 label, .isian, fieldset { display: block; margin-top: 14px; font-weight: 600; font-size: 15px; } fieldset { border: 0; padding: 0; min-width: 0; } legend { padding: 0; }
@@ -232,9 +237,9 @@ const IKON = {
 const ikon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]}</svg>`;
 
 const LOGO = `<svg class="logo" viewBox="0 0 30 36" aria-hidden="true"><rect width="30" height="36" rx="2" fill="#F2F6F7"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="${4 + i % 3 * 8}" y="${4 + (i / 3 | 0) * 9}" width="6" height="6" fill="${[1, 3, 8].includes(i) ? '#D9B25F' : '#7F9AA3'}"/>`).join('')}</svg>`;
-const VERSI_SERVER = 3;
+const VERSI_SERVER = 4;
 /* ---------- Keadaan ---------- */
-const D = { saya: null, kamar: [], sewa: [], kas: [], user: [], siap: false };
+const D = { saya: null, kamar: [], sewa: [], kas: [], modal: [], user: [], siap: false };
 const T = { menu: 'beranda', bulan: hariIni().slice(0, 7), tgl: hariIni(), cari: '', status: 'Aktif', batas: 40, uang: 'ringkasan', unit: '' };
 let token = ambilLokal('jms_token'), pasang = null, sedangMuat = false, muatTerakhir = 0, ubahan = 0;
 const owner = () => D.saya && D.saya.peran === 'Owner';
@@ -259,7 +264,7 @@ async function kirim(aksi, data) {
   return r.data;
 }
 const buka = p => p.r.map(b => Object.fromEntries(p.k.map((k, i) => [k, b[i]])));
-function pakai(d) { D.saya = d.saya; D.kamar = buka(d.kamar); D.sewa = buka(d.sewa); D.kas = buka(d.kas); D.user = d.user || []; D.versi = d.versi || 0; D.siap = true; }
+function pakai(d) { D.saya = d.saya; D.kamar = buka(d.kamar); D.sewa = buka(d.sewa); D.kas = buka(d.kas); D.modal = d.modal ? buka(d.modal) : []; D.user = d.user || []; D.versi = d.versi || 0; D.siap = true; }
 async function muat(tampilPesan) {
   if (sedangMuat || !token) return;
   sedangMuat = true;
@@ -277,7 +282,7 @@ async function muat(tampilPesan) {
 }
 function lupakan() {
   token = null; simpanLokal('jms_token', null); simpanLokal('jms_data', null);
-  Object.assign(D, { saya: null, kamar: [], sewa: [], kas: [], user: [], siap: false }); tutup();
+  Object.assign(D, { saya: null, kamar: [], sewa: [], kas: [], modal: [], user: [], siap: false }); tutup();
 }
 function ganti(tabel, o) {
   ubahan++;
@@ -305,14 +310,15 @@ function bentrok(kamarId, a, b, kecuali) {
 }
 const sewaBulan = b => D.sewa.filter(s => s.status !== 'Batal' && s.cekIn.slice(0, 7) === b).sort((x, y) => y.cekIn.localeCompare(x.cekIn));
 const pegang = s => (s.deposit || 0) > 0 && (s.depositStatus === 'Diterima' || s.depositStatus === 'Ditahan');
-// Biaya yang ditautkan ke sewa mengurangi untung sewa itu. Tautan ke sewa yang batal/terhapus kembali jadi pengeluaran umum.
-let peta = {};
+// Biaya yang ditautkan ke sewa mengurangi untung sewa itu. Tautan ke sewa yang batal/terhapus kembali jadi pengeluaran unitnya.
+let peta = {}, petaSewa = new Map(), patokan = new Set();
 function susunBiaya() {
-  const hidup = new Set(D.sewa.filter(s => s.status !== 'Batal').map(s => s.id)); peta = {};
-  D.kas.forEach(k => { k.terkait = k.jenis === 'Keluar' && !!k.sewaId && hidup.has(k.sewaId); if (k.terkait) peta[k.sewaId] = (peta[k.sewaId] || 0) + k.jumlah; });
+  petaSewa = new Map(D.sewa.map(s => [s.id, s])); patokan = new Set(D.kamar.filter(k => k.netPatokan === 'Ya').map(k => k.id)); peta = {};
+  D.kas.forEach(k => { const s = k.jenis === 'Keluar' && k.sewaId && petaSewa.get(k.sewaId); k.terkait = !!s && s.status !== 'Batal'; if (k.terkait) peta[k.sewaId] = (peta[k.sewaId] || 0) + k.jumlah; });
 }
 const biaya = s => peta[s.id] || 0;
-const denganBiaya = s => ({ ...s, biaya: biaya(s), untung: s.untung - biaya(s) });
+// Net yang hanya patokan tidak mengurangi untung, karena modal unitnya sudah dicatat.
+const denganBiaya = s => { const net = patokan.has(s.kamarId) ? 0 : s.net; return { ...s, net, netAsli: s.net, biaya: biaya(s), untung: s.jual - net - s.komisi - biaya(s) }; };
 function hitungBulan(b) {
   const s = sewaBulan(b).map(denganBiaya), k = D.kas.filter(x => x.tanggal.slice(0, 7) === b);
   const h = { n: s.length, jual: jumlah(s, 'jual'), net: jumlah(s, 'net'), komisi: jumlah(s, 'komisi'), biaya: jumlah(s, 'biaya'), untung: jumlah(s, 'untung'),
@@ -320,6 +326,38 @@ function hitungBulan(b) {
   h.bersih = h.untung + h.masuk - h.keluar;
   return h;
 }
+/** Unit yang menanggung satu catatan kas: satu unit khusus, atau dibagi rata. Sisa pembulatan Rp1 masuk ke unit pertama supaya jumlahnya tetap pas. */
+function bagian(k, ada) {
+  const s = k.sewaId && petaSewa.get(k.sewaId), satu = s ? s.kamarId : k.kamarId;
+  if (satu && ada.has(satu)) return { satu };
+  let l = (k.bagi || '').split(',').filter(x => ada.has(x));
+  if (!l.length) l = D.kamar.filter(x => x.aktif === 'Ya').map(x => x.id);
+  if (!l.length) l = [...ada];
+  const dasar = l.length ? Math.floor(k.jumlah / l.length) : 0, sisa = k.jumlah - dasar * l.length;
+  return { rata: l.map((id, i) => [id, dasar + (i < sisa ? 1 : 0)]) };
+}
+/** Untung rugi per unit. Tanpa bulan = sejak awal, dan pesanan yang belum cek in dipisah ke "depan". */
+function hitungUnit(bulan) {
+  const h = {}, ada = new Set(D.kamar.map(k => k.id)), k0 = kini();
+  D.kamar.forEach(k => h[k.id] = { n: 0, malam: 0, jual: 0, net: 0, komisi: 0, masuk: 0, biaya: 0, umum: 0, modal: 0, depan: 0 });
+  D.sewa.forEach(s => {
+    const u = h[s.kamarId]; if (!u || s.status === 'Batal' || (bulan && s.cekIn.slice(0, 7) !== bulan)) return;
+    const net = patokan.has(s.kamarId) ? 0 : s.net;
+    if (!bulan && s.status === 'Dipesan' && s.cekIn > k0) { u.depan += s.jual - net - s.komisi; return; }
+    u.n++; u.malam += s.malam; u.jual += s.jual; u.net += net; u.komisi += s.komisi;
+  });
+  D.kas.forEach(k => {
+    if (bulan && (k.terkait ? petaSewa.get(k.sewaId).cekIn : k.tanggal).slice(0, 7) !== bulan) return;
+    const b = bagian(k, ada), masuk = k.jenis === 'Masuk';
+    if (b.satu) h[b.satu][masuk ? 'masuk' : 'biaya'] += k.jumlah; else b.rata.forEach(([id, n]) => h[id][masuk ? 'masuk' : 'umum'] += n);
+  });
+  D.modal.forEach(m => { if (h[m.kamarId]) h[m.kamarId].modal += m.jumlah; });
+  Object.values(h).forEach(u => { u.dapat = u.jual + u.masuk; u.habis = u.net + u.komisi + u.biaya + u.umum; u.laba = u.dapat - u.habis; u.hasil = u.laba - u.modal; });
+  return h;
+}
+const bepCap = u => !u.modal ? cap('Tanpa modal') : u.hasil < 0 ? cap('Belum BEP', 'DP') : cap(u.hasil ? 'Sudah untung' : 'Pas BEP', 'Lunas');
+const bepTeks = u => !u.modal ? `Laba ${rp(u.laba)}` : u.hasil < 0 ? `Kurang ${rp(-u.hasil)} untuk BEP` : `Untung ${rp(u.hasil)}`;
+const bepTakar = u => u.modal ? `<span class="takar ${u.hasil < 0 ? '' : 'unt'}" style="display:block"><i style="width:${Math.max(0, Math.min(100, u.laba / u.modal * 100))}%"></i></span>` : '';
 
 /* ---------- Halaman ---------- */
 const MENU = { beranda: 'Beranda', jadwal: 'Jadwal', sewa: 'Sewa', keuangan: 'Keuangan', kamar: 'Kamar' };
@@ -335,7 +373,7 @@ function gambar() {
   const beranda = T.menu === 'beranda';
   a.innerHTML = `<div id="app"><header class="atas"><div class="dalam">${LOGO}<div class="judul">${beranda ? '<h1>JMS apart</h1>' : `<small>JMS apart</small><h1>${MENU[T.menu]}</h1>`}</div>
     <button class="avatar" data-a="akun" aria-label="Akun dan pengaturan ${esc(D.saya.nama)}">${esc(inisial)}</button></div></header>
-    ${beranda ? pita() : ''}<main class="dalam">${D.versi < VERSI_SERVER && muatTerakhir ? '<p class="ingat">Code.gs di Apps Script belum versi terbaru, jadi deposit dan biaya belum bisa disimpan. Perbarui Code.gs dulu.</p>' : ''}${HAL[T.menu]()}</main></div>
+    ${beranda ? pita() : ''}<main class="dalam">${D.versi < VERSI_SERVER && muatTerakhir ? '<p class="ingat">Code.gs di Apps Script belum versi terbaru, jadi modal dan pembagian biaya belum bisa disimpan. Perbarui Code.gs dulu.</p>' : ''}${HAL[T.menu]()}</main></div>
     ${tombolTambah()}
     <div class="bawah"><nav aria-label="Menu utama">${Object.keys(MENU).map(m => `<button data-a="menu" data-v="${m}" ${m === T.menu ? 'aria-current="page"' : ''}>${ikon(m)}${MENU[m]}</button>`).join('')}</nav></div>`;
   if (fokusCari !== null && $('#cari')) { $('#cari').focus(); $('#cari').setSelectionRange(fokusCari, fokusCari); }
@@ -343,6 +381,7 @@ function gambar() {
 function tombolTambah() {
   const t = (a, n) => `<button class="tambah" data-a="${a}">${ikon('tambah')}${n}</button>`;
   if (T.menu === 'kamar') return t('formKamar', 'Tambah unit');
+  if (T.menu === 'keuangan' && T.uang === 'unit') return D.kamar.length ? t('formModal', 'Tambah modal') : '';
   if (T.menu === 'keuangan') return T.uang === 'masuk' ? t('formMasuk', 'Tambah pemasukan') : t('formBiaya', 'Tambah biaya');
   return t('formSewa', 'Sewa baru');
 }
@@ -441,23 +480,33 @@ const HAL = {
     const daftarKas = (j, kosong) => {
       const k = kas(j), per = {}; k.forEach(x => per[x.kategori] = (per[x.kategori] || 0) + x.jumlah);
       return !k.length ? `<p class="kosong">${kosong}</p>` : `<div class="kolom"><div class="hitung">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div><span>${esc(n)}</span><span>${rp(v)}</span></div>`).join('')}<div class="hasil"><span>Total</span><span>${rp(jumlah(k, 'jumlah'))}</span></div></div>
-        <div><section class="atasHp"><div class="daftar">${k.slice(0, T.batas).map(x => { const s = x.terkait && D.sewa.find(y => y.id === x.sewaId); return `<button class="baris" data-a="formKas" data-id="${esc(x.id)}"><span class="tengah"><span class="tebal">${esc(x.kategori)}</span><br><span class="redup kecil">${tglPendek(x.tanggal)}${s ? `<br>${esc(s.unit)} ${esc(s.nama)}` : ''}${x.catatan ? '<br>' + esc(x.catatan) : ''}</span></span><span class="kanan tebal ${j === 'Masuk' ? 'plus' : 'minus'}">${j === 'Masuk' ? '+' : '-'} ${rp(x.jumlah)}</span></button>`; }).join('')}</div>${lagi(k.length)}</section></div></div>`;
+        <div><section class="atasHp"><div class="daftar">${k.slice(0, T.batas).map(x => { const s = x.sewaId && petaSewa.get(x.sewaId), b = bagian(x, new Set(D.kamar.map(y => y.id))), n = b.rata && b.rata.length; return `<button class="baris" data-a="formKas" data-id="${esc(x.id)}"><span class="tengah"><span class="tebal">${esc(x.kategori)}</span><br><span class="redup kecil">${tglPendek(x.tanggal)}<br>${s ? `${esc(s.unit)} ${esc(s.nama)}` : b.satu ? `Khusus ${esc(D.kamar.find(y => y.id === b.satu).unit)}` : n ? `Dibagi ${n} unit, ${rp(Math.round(x.jumlah / n))} per unit` : 'Umum'}${x.catatan ? '<br>' + esc(x.catatan) : ''}</span></span><span class="kanan tebal ${j === 'Masuk' ? 'plus' : 'minus'}">${j === 'Masuk' ? '+' : '-'} ${rp(x.jumlah)}</span></button>`; }).join('')}</div>${lagi(k.length)}</section></div></div>`;
     };
     const dep = D.sewa.filter(pegang).sort((a, b) => a.cekOut.localeCompare(b.cekOut)), depN = st => rp(jumlah(dep.filter(s => s.depositStatus === st), 'deposit'));
     const isi = {
       ringkasan: () => `<div class="kolom"><div><section><h2>Keuntungan dari ${h.n} sewa</h2>${kotakSewa(h)}</section>
-        <section><h2>Laba bersih</h2><div class="hitung"><div><span>Keuntungan sewa</span><span>${rp(h.untung)}</span></div><div><span>Pemasukan lain</span><span class="plus">+ ${rp(h.masuk)}</span></div>
-        <div><span>Pengeluaran umum</span><span class="minus">- ${rp(h.keluar)}</span></div><div class="hasil"><span>Laba bersih</span><span class="${h.bersih < 0 ? 'minus' : ''}">${rp(h.bersih)}</span></div></div>
-        <p class="bantu">Sewa dan biayanya dihitung di bulan cek in. Sewa yang batal tidak dihitung.</p></section></div>
+        <section><h2>${D.modal.length ? 'Laba sebelum modal' : 'Laba bersih'}</h2><div class="hitung"><div><span>Keuntungan sewa</span><span>${rp(h.untung)}</span></div><div><span>Pemasukan lain</span><span class="plus">+ ${rp(h.masuk)}</span></div>
+        <div><span>Pengeluaran lain</span><span class="minus">- ${rp(h.keluar)}</span></div><div class="hasil"><span>${D.modal.length ? 'Laba sebelum modal' : 'Laba bersih'}</span><span class="${h.bersih < 0 ? 'minus' : ''}">${rp(h.bersih)}</span></div></div>
+        <p class="bantu">Sewa dan biayanya dihitung di bulan cek in. Sewa yang batal tidak dihitung.${D.modal.length ? ' Modal unit dihitung di tab Per unit.' : ''}</p></section></div>
         <div><section><h2>Deposit tamu saat ini</h2><div class="hitung"><div><span>Diterima</span><span>${depN('Diterima')}</span></div><div><span>Ditahan</span><span>${depN('Ditahan')}</span></div><div class="hasil"><span>Total dipegang</span><span>${rp(jumlah(dep, 'deposit'))}</span></div></div>
         <p class="bantu">Deposit adalah uang tamu, jadi tidak masuk keuntungan.</p>${dep.length ? `<div class="daftar" style="margin-top:12px">${dep.slice(0, T.batas).map(barisDeposit).join('')}</div>${lagi(dep.length)}` : ''}</section></div></div>`,
+      unit: () => {
+        if (!D.kamar.length) return '<p class="kosong">Belum ada unit. Tambahkan dulu di menu Kamar.</p>';
+        const u = hitungUnit(), ub = hitungUnit(T.bulan), semua = Object.values(u), t = { modal: jumlah(semua, 'modal'), laba: jumlah(semua, 'laba') }; t.hasil = t.laba - t.modal;
+        const bln = BLN[+T.bulan.slice(5) - 1].slice(0, 3) + ' ' + T.bulan.slice(0, 4), kolom = (n, v, k = '') => `<span class="${k}"><span class="redup">${n}</span>${v}</span>`;
+        return `<div class="hitung"><div><span>Laba semua unit sejak awal</span><span>${rp(t.laba)}</span></div><div><span>Total modal</span><span class="minus">- ${rp(t.modal)}</span></div>
+          <div class="hasil"><span>${t.hasil < 0 ? 'Kurang untuk BEP' : 'Untung'}</span><span class="${t.hasil < 0 ? 'minus' : 'plus'}">${rp(Math.abs(t.hasil))}</span></div></div>
+          <section><h2>Tiap unit</h2><div class="daftar">${[...D.kamar].sort((a, b) => (u[b.id].modal > 0) - (u[a.id].modal > 0) || urutUnit(a, b)).map(k => { const x = u[k.id]; return `<button class="rinci ${k.aktif === 'Ya' ? '' : 'nonaktif'}" data-a="unit" data-id="${esc(k.id)}"><span><span class="tebal">${esc(k.unit)}</span> ${bepCap(x)}<br><span class="tebal ${x.hasil < 0 ? 'minus' : 'plus'}">${bepTeks(x)}</span>${bepTakar(x)}</span>
+          <span class="kol satu">${kolom('Modal', rp(x.modal))}${kolom('Pendapatan', rp(x.dapat))}${kolom('Pengeluaran', rp(x.habis))}${kolom('Laba', rp(x.laba))}${kolom('Laba ' + bln, rp(ub[k.id].laba))}</span></button>`; }).join('')}</div>
+          <p class="bantu">Angka dihitung sejak awal, kecuali kolom Laba ${bln}. Biaya umum sudah dibagi rata. Pesanan yang belum cek in belum dihitung. Tekan unit untuk rinciannya.</p></section>`;
+      },
       transaksi: () => l.length ? `<div class="daftar">${l.slice(0, T.batas).map(s => `<button class="rinci" data-a="sewa" data-id="${esc(s.id)}"><span><span class="tebal">${esc(s.unit)}</span> ${esc(s.nama)} ${cap(s.bayar)}<br><span class="redup kecil">${tglPendek(s.cekIn)}, ${s.malam} malam</span></span>
-        <span class="kol"><span><span class="redup">Sewa</span>${rp(s.jual)}</span><span><span class="redup">Net</span>${rp(s.net)}</span><span><span class="redup">Komisi</span>${rp(s.komisi)}</span><span><span class="redup">Biaya</span>${rp(s.biaya)}</span><span class="tebal"><span>Untung</span><span class="${s.untung < 0 ? 'minus' : 'plus'}">${rp(s.untung)}</span></span></span></button>`).join('')}</div>${lagi(l.length)}
+        <span class="kol"><span><span class="redup">Sewa</span>${rp(s.jual)}</span><span><span class="redup">${patokan.has(s.kamarId) ? 'Net (patokan)' : 'Net'}</span>${rp(s.netAsli)}</span><span><span class="redup">Komisi</span>${rp(s.komisi)}</span><span><span class="redup">Biaya</span>${rp(s.biaya)}</span><span class="tebal"><span>Untung</span><span class="${s.untung < 0 ? 'minus' : 'plus'}">${rp(s.untung)}</span></span></span></button>`).join('')}</div>${lagi(l.length)}
         <section><h2>Total ${l.length} transaksi</h2>${kotakSewa(h)}</section>` : '<p class="kosong">Belum ada sewa dengan cek in di bulan ini.</p>',
       biaya: () => daftarKas('Keluar', 'Belum ada biaya di bulan ini. Tekan Tambah biaya untuk mencatat laundry, kebersihan, listrik, dan lainnya.'),
       masuk: () => daftarKas('Masuk', 'Belum ada pemasukan lain di bulan ini.')
     };
-    return `${navBulan()}<div class="tab">${[['ringkasan', 'Ringkasan'], ['transaksi', 'Transaksi'], ['biaya', 'Biaya'], ['masuk', 'Pemasukan']].map(([v, t]) => `<button data-a="uang" data-v="${v}" aria-pressed="${T.uang === v}">${t}</button>`).join('')}</div>${isi[T.uang]()}`;
+    return `${navBulan()}<div class="tab">${[['ringkasan', 'Ringkasan'], ['unit', 'Per unit'], ['transaksi', 'Transaksi'], ['biaya', 'Biaya'], ['masuk', 'Pemasukan']].map(([v, t]) => `<button data-a="uang" data-v="${v}" aria-pressed="${T.uang === v}">${t}</button>`).join('')}</div>${isi[T.uang]()}`;
   },
   kamar() {
     if (!D.kamar.length) return '<p class="kosong">Belum ada unit. Tekan Tambah unit, lalu isi tipe kamar, nomor unit, dan harganya.</p>';
@@ -472,7 +521,7 @@ const HAL = {
     }).join('');
   }
 };
-const kotakSewa = h => `<div class="hitung"><div><span>Harga sewa</span><span>${rp(h.jual)}</span></div><div><span>Harga net</span><span class="minus">- ${rp(h.net)}</span></div><div><span>Komisi</span><span class="minus">- ${rp(h.komisi)}</span></div>${h.biaya !== undefined ? `<div><span>Biaya tambahan</span><span class="minus">- ${rp(h.biaya)}</span></div>` : ''}<div class="hasil"><span>Keuntungan</span><span class="${h.untung < 0 ? 'minus' : ''}">${rp(h.untung)}</span></div></div>`;
+const kotakSewa = h => `<div class="hitung"><div><span>Harga sewa</span><span>${rp(h.jual)}</span></div><div><span>Harga net${h.kamarId && patokan.has(h.kamarId) ? ' (patokan)' : ''}</span>${h.kamarId && patokan.has(h.kamarId) ? `<span class="redup">${rp(h.netAsli)}</span>` : `<span class="minus">- ${rp(h.net)}</span>`}</div><div><span>Komisi</span><span class="minus">- ${rp(h.komisi)}</span></div>${h.biaya !== undefined ? `<div><span>Biaya tambahan</span><span class="minus">- ${rp(h.biaya)}</span></div>` : ''}<div class="hasil"><span>Keuntungan</span><span class="${h.untung < 0 ? 'minus' : ''}">${rp(h.untung)}</span></div></div>`;
 const navBulan = () => `<div class="bulan"><button data-a="bulan" data-v="-1" aria-label="Bulan sebelumnya">${ikon('kiri')}</button><button class="label" data-a="bulan" data-v="0" title="Kembali ke bulan ini">${BLN[+T.bulan.slice(5) - 1]} ${T.bulan.slice(0, 4)}</button><button data-a="bulan" data-v="1" aria-label="Bulan berikutnya">${ikon('kanan')}</button></div>`;
 
 /* ---------- Lembar (panel) ---------- */
@@ -504,10 +553,19 @@ function lihatSewa(id) {
 }
 function lihatUnit(id) {
   const k = D.kamar.find(x => x.id === id); if (!k) return tutup();
-  const p = penghuni(id), h = hariIni(), l = D.sewa.filter(s => s.kamarId === id && s.status === 'Dipesan').sort((a, b) => a.cekIn.localeCompare(b.cekIn));
+  const u = hitungUnit()[id], bl = T.menu === 'keuangan' ? T.bulan : hariIni().slice(0, 7), ub = hitungUnit(bl)[id], modal = D.modal.filter(m => m.kamarId === id).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const rata = u.malam ? u.laba / u.malam : 0, baris = (n, f, m) => `<div><span>${n}</span><span class="${m && u[f] ? 'minus' : ''}">${m && u[f] ? '-' : ''}${rp(u[f])}</span><span class="${m && ub[f] ? 'minus' : ''}">${m && ub[f] ? '-' : ''}${rp(ub[f])}</span></div>`;
+  const p = penghuni(id), l = D.sewa.filter(s => s.kamarId === id && s.status === 'Dipesan').sort((a, b) => a.cekIn.localeCompare(b.cekIn));
   tampil(`${esc(k.unit)}, ${esc(k.tipe)}`, `<p>${k.aktif !== 'Ya' ? cap('Tidak aktif') : p ? cap('Terisi', 'Dipesan') : cap('Kosong', 'Lunas')}</p>
     ${k.catatan ? `<p style="margin-top:10px">${esc(k.catatan)}</p>` : ''}
     <dl class="data"><dt>Harga per malam</dt><dd>Jual ${rp(k.jual)}, net ${rp(k.net)}, komisi ${rp(k.komisi)}</dd></dl>
+    <section class="bagian"><h2>${u.modal ? 'BEP unit ini' : 'Laba unit ini'} ${bepCap(u)}</h2><p class="bep ${u.hasil < 0 ? 'minus' : 'plus'}" style="margin-top:4px">${bepTeks(u)}</p>${bepTakar(u)}
+      <p class="bantu">${u.modal ? (u.hasil >= 0 ? `Modal ${rp(u.modal)} sudah kembali semua. Laba terkumpul ${rp(u.laba)}.` : u.laba < 0 ? `Modal ${rp(u.modal)} belum kembali, dan laba unit masih minus ${rp(-u.laba)}.` : `${rp(u.laba)} dari modal ${rp(u.modal)} sudah kembali.`) : 'Belum ada modal. Catat bila unit ini Anda sewa dari orang lain.'}${u.modal && u.hasil < 0 && rata > 0 ? ` Dengan rata-rata laba ${rp(Math.round(rata))} per malam, BEP sekitar ${Math.ceil(-u.hasil / rata)} malam terisi lagi.` : ''}${u.depan ? ` Pesanan mendatang: ${rp(u.depan)}, belum dihitung.` : ''}</p>
+      <div class="hitung tiga" style="margin-top:12px"><div class="redup"><span></span><span>Sejak awal</span><span>${BLN[+bl.slice(5) - 1].slice(0, 3)} ${bl.slice(0, 4)}</span></div>${baris('Harga sewa', 'jual')}${baris('Pemasukan lain', 'masuk')}${baris('Harga net', 'net', 1)}${baris('Komisi', 'komisi', 1)}${baris('Biaya unit ini', 'biaya', 1)}${baris('Bagian biaya umum', 'umum', 1)}
+      <div class="hasil"><span>Laba</span><span>${rp(u.laba)}</span><span>${rp(ub.laba)}</span></div></div>
+      ${u.modal && k.netPatokan !== 'Ya' && k.net > 0 ? '<p class="ingat" style="margin:12px 0 0;font-weight:500">Harga net unit ini ikut mengurangi laba. Kalau net bukan uang yang dibayar tiap ada tamu, tekan Ubah unit dan pilih “Hanya patokan”, supaya tidak terhitung dua kali dengan modal.</p>' : ''}
+      ${modal.length ? `<h2 style="margin-top:18px">Modal</h2><div class="daftar" style="margin-top:8px">${modal.map(m => `<button class="baris" data-a="formModal" data-id="${esc(m.id)}"><span class="tengah"><span class="tebal">${esc(m.jenis)}</span><br><span class="redup kecil">Dibayar ${tglPendek(m.tanggal)}${m.sampai ? `<br>Berlaku sampai ${tglPendek(m.sampai)}` : ''}${m.catatan ? '<br>' + esc(m.catatan) : ''}</span></span><span class="kanan tebal">${rp(m.jumlah)}</span></button>`).join('')}</div>` : ''}
+      <div class="deret" style="margin-top:12px"><button class="tbl" data-a="formModal" data-k="${esc(id)}">Tambah modal</button><button class="tbl" data-a="formBiaya" data-k="${esc(id)}">Tambah biaya</button></div></section>
     ${p ? `<section><h2>Penghuni sekarang</h2><div class="daftar">${barisSewa(p)}</div></section>` : ''}
     ${l.length ? `<section><h2>Pesanan berikutnya</h2><div class="daftar">${l.slice(0, 5).map(s => barisSewa(s)).join('')}</div></section>` : ''}
     <div class="deret" style="margin-top:20px">${k.aktif === 'Ya' ? `<button class="tbl utama" data-a="formSewa" data-k="${esc(id)}">Sewakan unit ini</button>` : ''}<button class="tbl" data-a="formKamar" data-id="${esc(id)}">Ubah unit</button></div>`);
@@ -516,7 +574,7 @@ function lihatUnit(id) {
 /* ---------- Formulir ---------- */
 const tombolSimpan = t => `<div class="galat"></div><button class="tbl utama" style="width:100%;margin-top:18px">${t}</button>`;
 const DEPOSIT = ['Belum diterima', 'Diterima', 'Ditahan', 'Dikembalikan'];
-const isianTgl = (n, l, v) => `<div class="isian"><label for="f_${n}" style="margin:0">${l}</label><div class="tglbox"><input id="f_${n}" name="${n}" data-tgl inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" value="${v ? dmy(v) : ''}" required><button type="button" data-a="bukaKal" data-n="${n}" aria-label="Buka kalender ${l}">${ikon('jadwal')}</button></div></div>`;
+const isianTgl = (n, l, v, bebas) => `<div class="isian"><label for="f_${n}" style="margin:0">${l}</label><div class="tglbox"><input id="f_${n}" name="${n}" data-tgl inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" value="${v ? dmy(v) : ''}" ${bebas ? '' : 'required'}><button type="button" data-a="bukaKal" data-n="${n}" aria-label="Buka kalender ${l}">${ikon('jadwal')}</button></div></div>`;
 const pilihan = (n, v) => Array.from({ length: n }, (_, i) => String(i).padStart(2, '0')).map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
 const isianJam = (n, l, v) => `<fieldset><legend>${l}</legend><div class="jam"><select name="${n}J" aria-label="${l}, jam">${pilihan(24, v.slice(0, 2))}</select>:<select name="${n}M" aria-label="${l}, menit">${pilihan(60, v.slice(3, 5))}</select></div></fieldset>`;
 const waktuDari = f => { const e = f.elements, a = keIso(e.tglIn.value), b = keIso(e.tglOut.value); return [a && `${a}T${e.jamInJ.value}:${e.jamInM.value}`, b && `${b}T${e.jamOutJ.value}:${e.jamOutM.value}`]; };
@@ -569,7 +627,7 @@ function isiHarga(f, n) {
   ['net', 'jual', 'komisi'].forEach(x => f.elements[x].value = titik(k[x] * n));
 }
 function hitungUntung(f) {
-  const e = f.elements, u = angka(e.jual.value) - angka(e.net.value) - angka(e.komisi.value);
+  const e = f.elements, u = angka(e.jual.value) - (patokan.has(e.kamarId.value) ? 0 : angka(e.net.value)) - angka(e.komisi.value);
   $('#untung').textContent = rp(u); $('#untung').className = u < 0 ? 'minus' : 'plus';
 }
 function formKamar(id) {
@@ -580,21 +638,44 @@ function formKamar(id) {
     <label>Nomor unit<input name="unit" value="${esc(v.unit)}" maxlength="40" placeholder="Contoh: L-1205" autocomplete="off" required></label>
     <div class="dua">${uang('net', 'Net per malam', v.net)}${uang('jual', 'Jual per malam', v.jual)}</div>${uang('komisi', 'Komisi per malam', v.komisi)}
     <p class="bantu">Harga ini jadi isian awal saat mencatat sewa dan tetap bisa diubah per transaksi.</p>
+    <label>Harga net dipakai sebagai<select name="netPatokan"><option value="Tidak">Dibayar ke pemilik tiap ada tamu</option><option value="Ya" ${v.netPatokan === 'Ya' ? 'selected' : ''}>Hanya patokan, unit sudah saya sewa</option></select></label>
+    <p class="bantu">Pilih “Hanya patokan” bila sewa unit ke pemilik sudah dicatat sebagai modal. Net jadi tidak mengurangi untung.</p>
     <label>Status<select name="aktif"><option value="Ya">Aktif</option><option value="Tidak" ${v.aktif === 'Tidak' ? 'selected' : ''}>Tidak aktif</option></select></label>
     <label>Catatan<textarea name="catatan" maxlength="300">${esc(v.catatan)}</textarea></label>${tombolSimpan(k ? 'Simpan perubahan' : 'Simpan unit')}
     ${k && owner() ? `<button type="button" class="tbl bahaya" style="width:100%;margin-top:10px" data-a="hapus" data-t="kamar" data-id="${esc(id)}">Hapus unit</button>` : ''}</form>`);
 }
 const KATEGORI = { Masuk: ['Denda', 'Potongan deposit', 'Layanan tambahan', 'Lainnya'], Keluar: ['Laundry', 'Kebersihan', 'Listrik', 'Air', 'Internet', 'Perbaikan', 'Iuran gedung', 'Gaji', 'Iklan', 'Lainnya'] };
-function formKas(id, jenis = 'Keluar', sewaId = '') {
-  const k = D.kas.find(x => x.id === id), v = k || { id: idBaru(), tanggal: T.menu !== 'keuangan' || T.bulan === hariIni().slice(0, 7) ? hariIni() : T.bulan + '-01', jenis, kategori: '', jumlah: 0, catatan: '', sewaId };
+function formKas(id, jenis = 'Keluar', sewaId = '', kamarId = '') {
+  const k = D.kas.find(x => x.id === id), v = k || { id: idBaru(), tanggal: T.menu !== 'keuangan' || T.bulan === hariIni().slice(0, 7) ? hariIni() : T.bulan + '-01', jenis, kategori: '', jumlah: 0, catatan: '', sewaId, kamarId };
   const keluar = v.jenis === 'Keluar', nama = keluar ? 'biaya' : 'pemasukan';
-  const sewa = D.sewa.filter(s => s.status !== 'Batal').sort((a, b) => b.cekIn.localeCompare(a.cekIn)).filter((s, i) => i < 200 || s.id === v.sewaId);
+  const sewa = D.sewa.filter(s => s.status !== 'Batal' || s.id === v.sewaId).sort((a, b) => b.cekIn.localeCompare(a.cekIn)).filter((s, i) => i < 200 || s.id === v.sewaId);
+  const lamaBagi = (v.bagi || '').split(',').filter(x => D.kamar.some(k => k.id === x)), unitBagi = D.kamar.filter(x => x.aktif === 'Ya' || lamaBagi.includes(x.id)).sort(urutUnit);
+  const pilihBagi = lamaBagi.length ? lamaBagi : unitBagi.map(x => x.id);
   tampil((k ? 'Ubah ' : 'Tambah ') + nama, `<form data-f="kas" data-id="${esc(v.id)}" data-versi="${esc(k ? k.diubah : '')}" data-jenis="${v.jenis}" ${k ? '' : 'data-baru="1"'}>
     <label>Jenis ${nama}<input name="kategori" value="${esc(v.kategori)}" maxlength="40" autocomplete="off" required placeholder="Pilih di bawah atau ketik sendiri"></label><div class="pilih">${KATEGORI[v.jenis].map(x => `<button type="button" data-a="kategori">${x}</button>`).join('')}</div>
     ${uang('jumlah', 'Jumlah', v.jumlah)}${isianTgl('tanggal', 'Tanggal', v.tanggal)}
-    ${keluar ? `<label>Untuk sewa<select name="sewaId"><option value="">Umum, tidak terkait sewa</option>${sewa.map(s => `<option value="${esc(s.id)}" ${s.id === v.sewaId ? 'selected' : ''}>${esc(s.unit)} ${esc(s.nama)}, ${dmy(s.cekIn)}</option>`).join('')}</select></label><p class="bantu">Bila dipilih, biaya ini mengurangi keuntungan sewa tersebut.</p>` : ''}
+    <label>Dihitung untuk<select name="untuk"><option value="">Umum, dibagi rata</option><optgroup label="Khusus satu unit">${[...D.kamar].sort(urutUnit).map(x => `<option value="k:${esc(x.id)}" ${!v.sewaId && x.id === v.kamarId ? 'selected' : ''}>${esc(x.unit)}, ${esc(x.tipe)}</option>`).join('')}</optgroup>
+      ${keluar ? `<optgroup label="Khusus satu sewa">${sewa.map(s => `<option value="s:${esc(s.id)}" ${s.id === v.sewaId ? 'selected' : ''}>${esc(s.unit)} ${esc(s.nama)}, ${dmy(s.cekIn)}</option>`).join('')}</optgroup>` : ''}</select></label>
+    <div id="bagi" hidden><p class="isian" id="judulBagi">Dibagi ke unit</p><div class="cek2" role="group" aria-labelledby="judulBagi">${unitBagi.map(x => `<label><input type="checkbox" name="bagi" value="${esc(x.id)}" ${pilihBagi.includes(x.id) ? 'checked' : ''}>${esc(x.unit)}</label>`).join('')}</div></div>
+    <p class="bantu" id="ketBagi"></p>
     <label>Catatan<textarea name="catatan" maxlength="300">${esc(v.catatan)}</textarea></label>${tombolSimpan(k ? 'Simpan perubahan' : 'Simpan ' + nama)}
     ${k && owner() ? `<button type="button" class="tbl bahaya lebar" data-a="hapus" data-t="kas" data-id="${esc(id)}">Hapus</button>` : ''}</form>`);
+  hitungBagi();
+}
+function hitungBagi() {
+  const f = $('form[data-f=kas]', lembar), u = f.elements.untuk.value, n = lembar.querySelectorAll('[name=bagi]:checked').length, j = angka(f.elements.jumlah.value), kata = f.dataset.jenis === 'Keluar' ? 'biaya' : 'pemasukan';
+  $('#bagi').hidden = !!u || !D.kamar.length;
+  $('#ketBagi').innerHTML = u[0] === 's' ? 'Mengurangi keuntungan sewa ini dan laba unitnya.' : u ? `Hanya dihitung ke unit ini.` : !D.kamar.length ? '' : !n ? '<span class="minus">Pilih minimal satu unit.</span>' : j ? `${rp(j)} dibagi ${n} unit = <b>${rp(Math.round(j / n))}</b> per unit` : `Total ${kata} dibagi rata ke ${n} unit.`;
+}
+function formModal(id, kamarId) {
+  const m = D.modal.find(x => x.id === id), v = m || { id: idBaru(), kamarId: kamarId || '', jenis: 'Sewa unit', tanggal: hariIni(), sampai: '', jumlah: 0, catatan: '' };
+  tampil(m ? 'Ubah modal' : 'Tambah modal', `<form data-f="modal" data-id="${esc(v.id)}" data-versi="${esc(m ? m.diubah : '')}" ${m ? '' : 'data-baru="1"'}>
+    <label>Unit<select name="kamarId" required><option value="">Pilih unit</option>${[...D.kamar].sort(urutUnit).map(k => `<option value="${esc(k.id)}" ${k.id === v.kamarId ? 'selected' : ''}>${esc(k.unit)}, ${esc(k.tipe)}</option>`).join('')}</select></label>
+    <label>Jenis modal<input name="kategori" value="${esc(v.jenis)}" maxlength="40" autocomplete="off" required></label><div class="pilih">${['Sewa unit', 'Perabot', 'Renovasi', 'Lainnya'].map(x => `<button type="button" data-a="kategori">${x}</button>`).join('')}</div>
+    ${uang('jumlah', 'Jumlah dibayar', v.jumlah)}${isianTgl('tanggal', 'Tanggal bayar', v.tanggal)}${isianTgl('sampai', 'Masa sewa sampai (boleh kosong)', v.sampai, true)}
+    <p class="bantu">Bayar sewa lagi atau perpanjang? Tambahkan sebagai modal baru, nanti dijumlahkan.</p>
+    <label>Catatan<textarea name="catatan" maxlength="300">${esc(v.catatan)}</textarea></label>${tombolSimpan(m ? 'Simpan perubahan' : 'Simpan modal')}
+    ${m && owner() ? `<button type="button" class="tbl bahaya lebar" data-a="hapus" data-t="modal" data-id="${esc(id)}">Hapus</button>` : ''}</form>`);
 }
 function formSandi(wajib) {
   return `<form data-f="sandi" ${wajib ? 'data-wajib="1"' : ''}>${wajib ? '<h1>Buat password baru</h1><p style="margin-top:8px">Password sementara harus diganti sebelum mulai.</p>' : ''}
@@ -640,7 +721,7 @@ const AKSI = {
   formSewa(b) { D.kamar.some(k => k.aktif === 'Ya') ? formSewa(b.dataset.id, b.dataset.k) : (formKamar(), kabar('Tambahkan unit dulu')); },
   tema(b) { simpanLokal('jms_tema', b.dataset.v); pasangTema(); akun(); },
   tgl(b) { T.tgl = b.dataset.v; gambar(); },
-  formBiaya: b => formKas('', 'Keluar', b.dataset.s || ''), formMasuk: () => formKas('', 'Masuk'),
+  formBiaya: b => formKas('', 'Keluar', b.dataset.s || '', b.dataset.k || ''), formModal: b => formModal(b.dataset.id, b.dataset.k), formMasuk: () => formKas('', 'Masuk'),
   kategori(b) { $('form', lembar).elements.kategori.value = b.textContent; },
   bukaKal(b) {
     const lama = $('.minikal', lembar), n = b.dataset.n; if (lama) lama.remove(); if (lama && kal.n === n) { kal = null; return; }
@@ -670,7 +751,7 @@ const AKSI = {
   hapus(b) {
     const { t, id } = b.dataset;
     if (!confirm('Hapus data ini? Data hilang dari semua daftar dan hitungan.')) return;
-    proses(b, lembar, async () => { await kirim({ sewa: 'hapusSewa', kamar: 'hapusKamar', kas: 'hapusKas' }[t], { id }); buang(t, id); tutup(); gambar(); kabar('Data dihapus'); });
+    proses(b, lembar, async () => { await kirim({ sewa: 'hapusSewa', kamar: 'hapusKamar', kas: 'hapusKas', modal: 'hapusModal' }[t], { id }); buang(t, id); tutup(); gambar(); kabar('Data dihapus'); });
   }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) AKSI[b.dataset.a](b); });
@@ -691,7 +772,13 @@ const KIRIM = {
   async kamar(f, v) { ganti('kamar', await kirim('simpanKamar', { ...v, ...dasar(f), net: angka(v.net), jual: angka(v.jual), komisi: angka(v.komisi) })); tutup(); gambar(); kabar('Unit disimpan'); },
   async kas(f, v) {
     const tanggal = keIso(v.tanggal); if (!tanggal) throw new Error('Tanggal belum benar. Contoh: 26/12/2026.');
-    ganti('kas', await kirim('simpanKas', { ...v, ...dasar(f), tanggal, jenis: f.dataset.jenis, jumlah: angka(v.jumlah) })); tutup(); gambar(); kabar(f.dataset.jenis === 'Masuk' ? 'Pemasukan disimpan' : 'Biaya disimpan');
+    const [j, id] = v.untuk.split(/:(.*)/);
+    ganti('kas', await kirim('simpanKas', { ...dasar(f), kategori: v.kategori, catatan: v.catatan, tanggal, jenis: f.dataset.jenis, jumlah: angka(v.jumlah), sewaId: j === 's' ? id : '', kamarId: j === 'k' ? id : '', bagi: j ? [] : [...f.querySelectorAll('[name=bagi]:checked')].map(x => x.value) })); tutup(); gambar(); kabar(f.dataset.jenis === 'Masuk' ? 'Pemasukan disimpan' : 'Biaya disimpan');
+  },
+  async modal(f, v) {
+    const tanggal = keIso(v.tanggal), sampai = keIso(v.sampai); if (!tanggal || (v.sampai && !sampai)) throw new Error('Tanggal belum benar. Contoh: 26/12/2026.');
+    const m = await kirim('simpanModal', { ...dasar(f), kamarId: v.kamarId, jenis: v.kategori, catatan: v.catatan, tanggal, sampai, jumlah: angka(v.jumlah) });
+    ganti('modal', m); gambar(); lihatUnit(m.kamarId); kabar('Modal disimpan');
   },
   async user(f, v) { const u = await kirim('simpanUser', { ...v, id: f.dataset.id }); ganti('user', u); if (u.id === D.saya.id) D.saya = u; gambar(); D.saya.peran === 'Owner' ? daftarUser() : tutup(); kabar('User disimpan'); }
 };
@@ -712,12 +799,14 @@ document.addEventListener('input', e => {
     i.setSelectionRange(p, p);
   }
   const f = i.closest('form[data-f=sewa]');
+  if (i.name === 'jumlah' && i.closest('form[data-f=kas]')) hitungBagi();
   if (f && ['net', 'jual', 'komisi'].includes(i.name)) { delete f.dataset.otomatis; hitungUntung(f); }
 });
 document.addEventListener('change', e => {
   const i = e.target, f = i.closest('form');
   if (i.id === 'pilihUnit') { T.unit = i.value; gambar(); return; }
   if (!f) return;
+  if (f.dataset.f === 'kas' && ['untuk', 'bagi'].includes(i.name)) hitungBagi();
   if (f.dataset.f === 'sewa' && /^(tgl|jam|kamarId)/.test(i.name)) {
     const a = keIso(f.elements.tglIn.value), b = keIso(f.elements.tglOut.value);
     if (i.name === 'tglIn' && a && b <= a) f.elements.tglOut.value = dmy(tambahHari(a, 1));
